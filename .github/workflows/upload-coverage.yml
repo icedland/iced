@@ -1,0 +1,55 @@
+name: Upload coverage
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: "Coverage artifact name"
+        type: string
+        required: true
+      file:
+        description: "Coverage file path, relative to the artifact root"
+        type: string
+        required: true
+      flag:
+        description: "Codecov flag"
+        type: string
+        required: true
+
+jobs:
+  upload-coverage:
+    name: Upload coverage
+    runs-on: ubuntu-26.04
+    # Only this job gets 'id-token: write' (Codecov OIDC), not the build jobs
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      # Codecov maps report paths to repo files
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{inputs.artifact}}
+          path: ${{runner.temp}}/coverage
+
+      - name: Upload coverage report
+        id: codecov
+        continue-on-error: true
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          # Upload errors show as an annotation on the run; continue-on-error keeps the step and job green
+          fail_ci_if_error: true
+          files: ${{runner.temp}}/coverage/${{inputs.file}}
+          disable_search: true
+          flags: ${{inputs.flag}}
+
+      - name: Warn if coverage upload failed
+        if: steps.codecov.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::warning::Codecov upload failed"
+          echo "⚠️ Codecov upload failed" >> "$GITHUB_STEP_SUMMARY"

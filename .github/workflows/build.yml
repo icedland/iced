@@ -23,8 +23,20 @@ jobs:
     uses: ./.github/workflows/lang-dotnet.yml
     permissions:
       contents: read
+
+  coverage-dotnet:
+    name: C# coverage
+    needs: dotnet
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/upload-coverage.yml
+    permissions:
+      contents: read
       # Codecov OIDC upload
       id-token: write
+    with:
+      artifact: coverage.info
+      file: coverage.info
+      flag: csharp
 
   java:
     name: Java
@@ -35,8 +47,20 @@ jobs:
     uses: ./.github/workflows/lang-rust.yml
     permissions:
       contents: read
+
+  coverage-rust:
+    name: Rust coverage
+    needs: rust
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/upload-coverage.yml
+    permissions:
+      contents: read
       # Codecov OIDC upload
       id-token: write
+    with:
+      artifact: rust-coverage
+      file: kcov-merged/cobertura.xml
+      flag: rust
 
   js:
     name: JavaScript
