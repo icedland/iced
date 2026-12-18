@@ -1,0 +1,28 @@
+name: C/Delphi
+on:
+  workflow_call:
+
+# Keep this in sync with the other *.yml files
+env:
+  RUSTFLAGS: '-D warnings'
+
+jobs:
+  build-rust-c:
+    name: ${{matrix.os}}
+    runs-on: ${{matrix.os}}
+    strategy:
+      matrix:
+        os: [windows-latest]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust
+        shell: bash
+        run: |
+          bash build/ci-install-rust.sh
+          rustup target add i686-pc-windows-msvc
+
+      - name: Build and test
+        shell: bash
+        run: bash build/build-c --no-set-rustflags
