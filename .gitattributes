@@ -1,0 +1,6 @@
+# C/Delphi binding: CRLF on every OS. The generator and build.rs write CRLF and CI compares their output with git diff, cmd needs CRLF for labels in .bat files
+src/C/** text eol=crlf
+src/Delphi/**/*.pas text eol=crlf
+src/Delphi/**/*.dpr text eol=crlf
+src/Delphi/**/*.dfm text eol=crlf
+*.bat text eol=crlf

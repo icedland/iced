@@ -73,3 +73,7 @@ jobs:
   lua:
     name: Lua
     uses: ./.github/workflows/lang-lua.yml
+
+  c:
+    name: C/Delphi
+    uses: ./.github/workflows/lang-c.yml

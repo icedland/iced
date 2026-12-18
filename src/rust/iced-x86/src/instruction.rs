@@ -54,6 +54,7 @@ impl MvexInstrFlags {
 /// [`CodeAssembler`]: code_asm/struct.CodeAssembler.html
 /// [`Decoder`]: struct.Decoder.html
 #[derive(Debug, Default, Copy, Clone)]
+#[repr(C)] // fixed field order: iced-x86-c passes it to C and Delphi (Iced.h, uIced.Types.pas)
 pub struct Instruction {
 	pub(crate) next_rip: u64,
 	pub(crate) mem_displ: u64,
