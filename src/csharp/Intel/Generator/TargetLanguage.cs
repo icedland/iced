@@ -12,5 +12,9 @@ namespace Generator {
 		Python,
 		Lua,
 		Java,
+		// Delphi/Free Pascal units (src/Delphi), mirrors the Rust API
+		Pascal,
+		// C header for the DLL (src/C), mirrors the Rust API
+		C,
 	}
 }

@@ -3,6 +3,7 @@
 
 using System;
 using System.IO;
+using System.Text;
 
 namespace Generator.IO {
 	sealed class FileUpdater {
@@ -21,9 +22,11 @@ namespace Generator.IO {
 		}
 
 		public void Generate(Action<FileWriter> write) {
-			var lines = File.ReadAllLines(filename);
+			// Delphi units are ANSI (cp1252), Latin1 keeps every byte as is
+			var encoding = targetLanguage == TargetLanguage.Pascal ? Encoding.Latin1 : null;
+			var lines = encoding is null ? File.ReadAllLines(filename) : File.ReadAllLines(filename, encoding);
 			var (start, end, indent) = FindRegion(lines);
-			using (var writer = new FileWriter(targetLanguage, FileUtils.OpenWrite(filename))) {
+			using (var writer = new FileWriter(targetLanguage, FileUtils.OpenWrite(filename, encoding))) {
 				for (int i = 0; i <= start; i++)
 					writer.WriteLine(lines[i]);
 
