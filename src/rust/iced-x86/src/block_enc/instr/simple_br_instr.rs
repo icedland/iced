@@ -59,6 +59,7 @@ impl SimpleBranchInstr {
 			} else {
 				instr_copy = *instruction;
 				instr_copy.set_code(native_code);
+				instr_copy.set_op0_kind(Self::native_branch_op_kind(block_encoder.bitness()));
 				instr_copy.set_near_branch64(0);
 				block_encoder.get_instruction_size(&instr_copy, 0) as u8
 			};
@@ -141,6 +142,15 @@ impl SimpleBranchInstr {
 		false
 	}
 
+	fn native_branch_op_kind(bitness: u32) -> OpKind {
+		match bitness {
+			16 => OpKind::NearBranch16,
+			32 => OpKind::NearBranch32,
+			64 => OpKind::NearBranch64,
+			_ => unreachable!(),
+		}
+	}
+
 	fn as_native_branch_code(code: Code, bitness: u32) -> Code {
 		let (c16, c32, c64) = match code {
 			Code::Loopne_rel8_16_CX | Code::Loopne_rel8_32_CX => (Code::Loopne_rel8_16_CX, Code::Loopne_rel8_32_CX, Code::INVALID),
@@ -205,6 +215,7 @@ impl Instr for SimpleBranchInstr {
 
 				instr = self.instruction;
 				instr.set_code(self.native_code);
+				instr.set_op0_kind(Self::native_branch_op_kind(self.bitness as u32));
 				instr.set_near_branch64(ctx.ip.wrapping_add(self.native_instruction_size as u64).wrapping_add(2));
 				size = ctx
 					.block
@@ -265,6 +276,7 @@ impl Instr for SimpleBranchInstr {
 
 				instr = self.instruction;
 				instr.set_code(self.native_code);
+				instr.set_op0_kind(Self::native_branch_op_kind(self.bitness as u32));
 				instr.set_near_branch64(ctx.ip.wrapping_add(self.native_instruction_size as u64).wrapping_add(2));
 				size = ctx
 					.block
