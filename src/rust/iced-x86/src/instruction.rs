@@ -1920,6 +1920,7 @@ impl Instruction {
 	#[must_use]
 	#[inline]
 	pub fn rounding_control(&self) -> RoundingControl {
+		// SAFETY: the bits are only written by the setters, which write a valid enum value, and by the serde deserializer, which verifies them
 		unsafe {
 			mem::transmute(
 				((self.flags1 >> InstrFlags1::ROUNDING_CONTROL_SHIFT) & InstrFlags1::ROUNDING_CONTROL_MASK) as RoundingControlUnderlyingType,
@@ -4018,6 +4019,64 @@ const _: () = {
 		};
 	}
 
+	// The integer fields are deserialized as plain integers so any bits in them that the decoder and the setters
+	// (when called with valid arguments) never produce are rejected here. The rounding control check is required
+	// for soundness since `Instruction::rounding_control()` converts the bits to an enum without checking them.
+	fn verify_instruction<E: de::Error>(instruction: Instruction) -> Result<Instruction, E> {
+		const USED_FLAGS1_BITS: u32 = (InstrFlags1::SEGMENT_PREFIX_MASK << InstrFlags1::SEGMENT_PREFIX_SHIFT)
+			| (InstrFlags1::DATA_LENGTH_MASK << InstrFlags1::DATA_LENGTH_SHIFT)
+			| (InstrFlags1::ROUNDING_CONTROL_MASK << InstrFlags1::ROUNDING_CONTROL_SHIFT)
+			| (InstrFlags1::OP_MASK_MASK << InstrFlags1::OP_MASK_SHIFT)
+			| (InstrFlags1::CODE_SIZE_MASK << InstrFlags1::CODE_SIZE_SHIFT)
+			| InstrFlags1::BROADCAST
+			| InstrFlags1::SUPPRESS_ALL_EXCEPTIONS
+			| InstrFlags1::ZEROING_MASKING
+			| InstrFlags1::REPE_PREFIX
+			| InstrFlags1::REPNE_PREFIX
+			| InstrFlags1::LOCK_PREFIX;
+		// 0 = no segment prefix, 1-6 = ES,CS,SS,DS,FS,GS
+		const MAX_SEGMENT_PREFIX: u32 = 6;
+		// See `Instruction::set_memory_displ_size()`
+		const MAX_DISPL_SIZE: u8 = 4;
+
+		let flags1 = instruction.flags1;
+		if (flags1 & !USED_FLAGS1_BITS) != 0 {
+			return Err(E::invalid_value(de::Unexpected::Unsigned(flags1 as u64), &"a flags1 value with no unused bits set"));
+		}
+		let rc = (flags1 >> InstrFlags1::ROUNDING_CONTROL_SHIFT) & InstrFlags1::ROUNDING_CONTROL_MASK;
+		if <RoundingControl as TryFrom<usize>>::try_from(rc as usize).is_err() {
+			return Err(E::invalid_value(de::Unexpected::Unsigned(rc as u64), &"a valid RoundingControl variant value"));
+		}
+		let seg = (flags1 >> InstrFlags1::SEGMENT_PREFIX_SHIFT) & InstrFlags1::SEGMENT_PREFIX_MASK;
+		if seg > MAX_SEGMENT_PREFIX {
+			return Err(E::invalid_value(de::Unexpected::Unsigned(seg as u64), &"a valid segment prefix value"));
+		}
+		if instruction.displ_size > MAX_DISPL_SIZE {
+			return Err(E::invalid_value(de::Unexpected::Unsigned(instruction.displ_size as u64), &"a valid displ_size value"));
+		}
+		// It's never written but it's used by `==` and `Hash`
+		if instruction.pad != 0 {
+			return Err(E::invalid_value(de::Unexpected::Unsigned(instruction.pad as u64), &"a pad value of 0"));
+		}
+		#[cfg(feature = "mvex")]
+		if IcedConstants::is_mvex(instruction.code) {
+			// MVEX instructions use the low 8 bits (imm8 operand), the conv bits and the eviction hint bit
+			const USED_MVEX_IMMEDIATE_BITS: u32 =
+				0xFF | (MvexInstrFlags::MVEX_REG_MEM_CONV_MASK << MvexInstrFlags::MVEX_REG_MEM_CONV_SHIFT) | MvexInstrFlags::EVICTION_HINT;
+			if (instruction.immediate & !USED_MVEX_IMMEDIATE_BITS) != 0 {
+				return Err(E::invalid_value(
+					de::Unexpected::Unsigned(instruction.immediate as u64),
+					&"an MVEX immediate value with no unused bits set",
+				));
+			}
+			let conv = (instruction.immediate >> MvexInstrFlags::MVEX_REG_MEM_CONV_SHIFT) & MvexInstrFlags::MVEX_REG_MEM_CONV_MASK;
+			if <MvexRegMemConv as TryFrom<usize>>::try_from(conv as usize).is_err() {
+				return Err(E::invalid_value(de::Unexpected::Unsigned(conv as u64), &"a valid MvexRegMemConv variant value"));
+			}
+		}
+		Ok(instruction)
+	}
+
 	impl<'de> Deserialize<'de> for Instruction {
 		#[inline]
 		fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -4123,7 +4182,7 @@ const _: () = {
 							pad: next_element!(pad: u8),
 						};
 						debug_assert_eq!(fields, NUM_FIELDS_READABLE);
-						Ok(instruction)
+						verify_instruction(instruction)
 					}
 					#[allow(clippy::missing_inline_in_public_items)]
 					#[allow(clippy::mixed_read_write_in_expression)]
@@ -4195,7 +4254,7 @@ const _: () = {
 							pad: unpack_field!(pad),
 						};
 						debug_assert_eq!(fields, NUM_FIELDS_READABLE);
-						Ok(instruction)
+						verify_instruction(instruction)
 					}
 				}
 				deserializer.deserialize_struct("Instruction", &FIELDS[..], Visitor { marker: PhantomData::<Instruction>, lifetime: PhantomData })
@@ -4335,7 +4394,7 @@ const _: () = {
 							pad: next_element!(pad: u8),
 						};
 						debug_assert_eq!(fields, NUM_FIELDS_BINARY);
-						Ok(instruction)
+						verify_instruction(instruction)
 					}
 					#[allow(clippy::missing_inline_in_public_items)]
 					#[allow(clippy::mixed_read_write_in_expression)]
@@ -4433,7 +4492,7 @@ const _: () = {
 							pad: unpack_field!(pad),
 						};
 						debug_assert_eq!(fields, NUM_FIELDS_BINARY);
-						Ok(instruction)
+						verify_instruction(instruction)
 					}
 				}
 				deserializer.deserialize_struct("Instruction", &FIELDS[..], Visitor { marker: PhantomData::<Instruction>, lifetime: PhantomData })
