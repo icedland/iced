@@ -61,12 +61,17 @@ namespace Generator {
 		public string PythonDir => langDirs[(int)TargetLanguage.Python];
 		public string LuaDir => langDirs[(int)TargetLanguage.Lua];
 		public string JavaDir => langDirs[(int)TargetLanguage.Java];
+		public string PascalDir => langDirs[(int)TargetLanguage.Pascal];
+		public string CDir => langDirs[(int)TargetLanguage.C];
 		public string GeneratorDir { get; }
+		// The DLL behind the Delphi units and the C header
+		public string IcedCDir { get; }
 		readonly string[] langDirs;
 
 		public GeneratorDirs(string baseDir) {
 			UnitTestsDir = GetAndVerifyPath(baseDir, "UnitTests", "Intel");
 			GeneratorDir = GetAndVerifyPath(baseDir, "csharp", "Intel", "Generator");
+			IcedCDir = GetAndVerifyPath(baseDir, "rust", "iced-x86-c", "src");
 			langDirs = new string[Enum.GetValues<TargetLanguage>().Length];
 			for (int i = 0; i < langDirs.Length; i++) {
 				string path = (TargetLanguage)i switch {
@@ -77,6 +82,8 @@ namespace Generator {
 					TargetLanguage.Python => GetAndVerifyPath(baseDir, "rust", "iced-x86-py"),
 					TargetLanguage.Lua => GetAndVerifyPath(baseDir, "rust", "iced-x86-lua"),
 					TargetLanguage.Java => GetAndVerifyPath(baseDir, "java", "iced-x86"),
+					TargetLanguage.Pascal => GetAndVerifyPath(baseDir, "Delphi"),
+					TargetLanguage.C => GetAndVerifyPath(baseDir, "C"),
 					_ => throw new InvalidOperationException(),
 				};
 				langDirs[i] = path;
@@ -105,6 +112,9 @@ namespace Generator {
 		public string GetLuaRustFilename(params string[] names) => Path.Combine(Path.Combine(LuaDir, "src"), Path.Combine(names));
 		public string GetLuaRustDir() => Path.Combine(LuaDir, "src");
 		public string GetJavaFilename(params string[] names) => Path.Combine(JavaDir, Path.Combine(names));
+		public string GetPascalFilename(params string[] names) => Path.Combine(PascalDir, Path.Combine(names));
+		public string GetCFilename(params string[] names) => Path.Combine(CDir, Path.Combine(names));
+		public string GetIcedCFilename(params string[] names) => Path.Combine(IcedCDir, Path.Combine(names));
 		public string GetGeneratorFilename(params string[] names) => Path.Combine(GeneratorDir, Path.Combine(names));
 	}
 

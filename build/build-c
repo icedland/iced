@@ -1,0 +1,139 @@
+#!/bin/sh
+set -e
+
+# C/Delphi binding (iced-x86-c): Windows only (MSVC). Delphi itself can't be compiled on CI,
+# the C samples use the same DLL exports and structs as the Delphi units.
+
+root_dir=$(dirname "$0")
+root_dir=$(cd "$root_dir/.." && pwd)
+if [ ! -f "$root_dir/LICENSE.txt" ]; then
+	echo "Couldn't find the root dir"
+	exit 1
+fi
+crate_dir="$root_dir/src/rust/iced-x86-c"
+c_dir="$root_dir/src/C"
+
+full_check=y
+set_rustflags=y
+
+new_func() {
+	echo
+	echo "****************************************************************"
+	echo "$1"
+	echo "****************************************************************"
+	echo
+}
+
+misc_tests() {
+	new_func "rustfmt, clippy, tests"
+
+	curr_dir=$(pwd)
+	cd "$crate_dir"
+
+	echo "==== RUST FORMAT CHECK ===="
+	cargo fmt -- --color always --check
+
+	echo "==== CLIPPY RELEASE ===="
+	cargo clippy --color always --release --all-targets
+
+	echo "==== TEST (layout, handles) ===="
+	cargo test --color always --release
+
+	cd "$curr_dir"
+}
+
+check_features() {
+	new_func "Each feature on its own"
+
+	curr_dir=$(pwd)
+	cd "$crate_dir"
+
+	for feature in instr_api decoder encoder block_encoder instr_create op_code_info instr_info gas intel masm nasm fast_fmt; do
+		echo "==== CLIPPY $feature ===="
+		cargo clippy --color always --no-default-features --features "$feature"
+	done
+
+	cd "$curr_dir"
+}
+
+build_dlls() {
+	new_func "Build the DLLs (x86, x64), verify Iced.h and Iced.def are up to date"
+
+	curr_dir=$(pwd)
+	cd "$crate_dir"
+
+	cargo build --color always --release --target i686-pc-windows-msvc
+	cargo build --color always --release
+	# build.rs (cbindgen) rewrites them if an export changed
+	git diff --exit-code -- "$c_dir"
+
+	cd "$curr_dir"
+}
+
+build_test_samples() {
+	new_func "Build the C samples, compare their output with the output in their comment"
+
+	curr_dir=$(pwd)
+	cmd //c "$(cygpath -w "$c_dir/_Build.bat")"
+
+	cd "$c_dir/Samples"
+	tmp_dir=$(mktemp -d)
+	failed=0
+	for arch in x86 x64; do
+		for src in */*.c; do
+			name=$(basename "$src" .c)
+			sed -n '/^This example produces the following output:/,/^\*\//p' "$src" | sed '1d;$d' | tr -d '\r' > "$tmp_dir/expected"
+			# The samples wait for Enter at the end (stdin is empty here), FormatterOutput uses ANSI colors
+			(cd "Bin/$arch" && "./$name.exe" < /dev/null) | tr -d '\r' | sed 's/\x1b\[[0-9;]*m//g' | sed '/^Press enter to exit\.$/,$d' > "$tmp_dir/actual"
+			# A comment that ends in "..." only shows the start of the output
+			if [ "$(tail -n 1 "$tmp_dir/expected")" = "..." ]; then
+				sed -i '$d' "$tmp_dir/expected"
+				head -n "$(wc -l < "$tmp_dir/expected")" "$tmp_dir/actual" > "$tmp_dir/actual2"
+				mv "$tmp_dir/actual2" "$tmp_dir/actual"
+			fi
+			if diff -B "$tmp_dir/expected" "$tmp_dir/actual"; then
+				echo "$arch $name: OK"
+			else
+				echo "$arch $name: output differs from its comment"
+				failed=1
+			fi
+		done
+	done
+	rm -rf "$tmp_dir"
+	[ "$failed" = 0 ]
+
+	cd "$curr_dir"
+}
+
+while [ "$#" -gt 0 ]; do
+	case $1 in
+	--quick-check) full_check=n ;;
+	--no-set-rustflags) set_rustflags=n ;;
+	*) echo "Unknown arg: $1"; exit 1 ;;
+	esac
+	shift
+done
+
+echo
+echo "=================================================="
+echo "C/Delphi build"
+echo "=================================================="
+echo
+
+if [ "$set_rustflags" = "y" ]; then
+	export RUSTFLAGS="-D warnings"
+fi
+
+echo "rustup show"
+rustup show
+echo "cargo version"
+cargo --version
+echo "Rust version"
+rustc --version
+
+misc_tests
+if [ "$full_check" = "y" ]; then
+	check_features
+fi
+build_dlls
+build_test_samples
