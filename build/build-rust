@@ -15,6 +15,7 @@ test_instrs=y
 test_build_no_std=y
 test_features=y
 test_current=y
+test_32bit=y
 test_msrv=y
 test_code_asm=y
 gen_cov=n
@@ -256,6 +257,26 @@ build_test_current_version() {
 	cd "$curr_dir"
 }
 
+# Finds bugs that only happen when usize is 32 bits, eg. casting a u64 to a usize
+test_32bit_target() {
+	new_func "Test 32-bit target"
+
+	if [ "$(uname -s)" != "Linux" ] || [ "$(uname -m)" != "x86_64" ]; then
+		echo "Skipped, it needs x86_64 Linux"
+		return
+	fi
+
+	curr_dir=$(pwd)
+	cd "$root_dir/src/rust/iced-x86"
+
+	echo "*** If this fails to build, run: rustup target add i686-unknown-linux-musl"
+
+	echo "==== TEST DEBUG i686-unknown-linux-musl ===="
+	cargo test --color always --target i686-unknown-linux-musl --tests --features "serde $test_code_asm_feat mvex"
+
+	cd "$curr_dir"
+}
+
 build_test_msrv() {
 	new_func "Build minimum supported Rust version: $msrv"
 
@@ -284,6 +305,7 @@ clear_test_vars() {
 	test_build_no_std=n
 	test_features=n
 	test_current=n
+	test_32bit=n
 	test_msrv=n
 }
 
@@ -305,6 +327,7 @@ while [ "$#" -gt 0 ]; do
 	--no-no_std) test_build_no_std=n ;;
 	--no-features) test_features=n ;;
 	--no-current) test_current=n ;;
+	--no-32bit) test_32bit=n ;;
 	--no-msrv) test_msrv=n ;;
 
 	--test-gen) test_gen=y ;;
@@ -312,6 +335,7 @@ while [ "$#" -gt 0 ]; do
 	--test-no_std) test_build_no_std=y ;;
 	--test-features) test_features=y ;;
 	--test-current) test_current=y ;;
+	--test-32bit) test_32bit=y ;;
 	--test-msrv) test_msrv=y ;;
 	--coverage) gen_cov=y ;;
 
@@ -366,6 +390,9 @@ if [ "$test_features" = "y" ]; then
 fi
 if [ "$test_current" = "y" ]; then
 	build_test_current_version
+fi
+if [ "$test_32bit" = "y" ]; then
+	test_32bit_target
 fi
 if [ "$test_msrv" = "y" ]; then
 	build_test_msrv

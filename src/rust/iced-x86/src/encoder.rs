@@ -349,14 +349,14 @@ impl Encoder {
 			(handler.encode)(handler, self, instruction);
 		}
 
-		let instr_len = (self.current_rip as usize).wrapping_sub(rip as usize);
-		if instr_len > IcedConstants::MAX_INSTRUCTION_LENGTH && !handler.is_special_instr {
+		let instr_len = self.current_rip.wrapping_sub(rip);
+		if instr_len > IcedConstants::MAX_INSTRUCTION_LENGTH as u64 && !handler.is_special_instr {
 			self.set_error_message(format!("Instruction length > {} bytes", IcedConstants::MAX_INSTRUCTION_LENGTH));
 		}
 		if !self.error_message.is_empty() {
 			Err(IcedError::with_string(mem::take(&mut self.error_message)))
 		} else {
-			Ok(instr_len)
+			Ok(instr_len as usize)
 		}
 	}
 

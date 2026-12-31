@@ -45,7 +45,7 @@ jobs:
         run: |
           extra_args=()
           if [[ "$IS_RELEASE" != "true" ]]; then
-            extra_args=(--no-tests --test-current --test-msrv --test-no_std --coverage)
+            extra_args=(--no-tests --test-current --test-32bit --test-msrv --test-no_std --coverage)
           elif [[ "$OSTYPE" != "linux-gnu"* ]]; then
             extra_args=(--quick-check)
           fi

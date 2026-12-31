@@ -392,7 +392,7 @@ impl NumberFormatter {
 		let suffix;
 		match options.number_base {
 			NumberBase::Hexadecimal => {
-				if (flags & NumberFormatterFlags::SMALL_HEX_NUMBERS_IN_DECIMAL) != 0 && (value as usize) < SMALL_DECIMAL_VALUES.len() {
+				if (flags & NumberFormatterFlags::SMALL_HEX_NUMBERS_IN_DECIMAL) != 0 && value < SMALL_DECIMAL_VALUES.len() as u64 {
 					self.sb.push_str(formatter_options.decimal_prefix());
 					self.sb.push_str(SMALL_DECIMAL_VALUES[value as usize]);
 					suffix = formatter_options.decimal_suffix();

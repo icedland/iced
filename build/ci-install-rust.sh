@@ -18,6 +18,10 @@ fi
 # It fails on Windows so disable auto self update
 rustup toolchain install 1.71.0 --no-self-update
 rustup target add wasm32-unknown-unknown
+if [[ "$OSTYPE" = "linux-gnu"* ]]; then
+	# Used by build-rust to run the tests on a 32-bit target
+	rustup target add i686-unknown-linux-musl
+fi
 rustup update --no-self-update
 
 rustc --version

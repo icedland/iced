@@ -115,3 +115,6 @@ def test_format() -> None:
 	assert formatter.format_u16(0x89AB) == "0x89AB"
 	assert formatter.format_u32(0x89ABCDEF) == "0x89ABCDEF"
 	assert formatter.format_u64(0xFEDCBA9876543210) == "0xFEDCBA9876543210"
+	# The low 32 bits are a small number
+	assert formatter.format_i64(-0x100000005) == "-0x100000005"
+	assert formatter.format_u64(0x100000005) == "0x100000005"

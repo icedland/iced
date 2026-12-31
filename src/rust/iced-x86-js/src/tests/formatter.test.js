@@ -334,6 +334,9 @@ test("Format instruction: gas", () => {
 	expect(formatter.formatU16(0x5A)).toBe("0x5A");
 	expect(formatter.formatU32(0x5A)).toBe("0x5A");
 	expect(formatter.formatU64(0x123456789ABCDEF1n)).toBe("0x123456789ABCDEF1");
+	// The low 32 bits are a small number
+	expect(formatter.formatI64(-0x100000005n)).toBe("-0x100000005");
+	expect(formatter.formatU64(0x100000005n)).toBe("0x100000005");
 
 	instr.free();
 	instr2.free();
@@ -384,6 +387,9 @@ test("Format instruction: Intel", () => {
 	expect(formatter.formatU16(0x5A)).toBe("5Ah");
 	expect(formatter.formatU32(0x5A)).toBe("5Ah");
 	expect(formatter.formatU64(0x123456789ABCDEF1n)).toBe("123456789ABCDEF1h");
+	// The low 32 bits are a small number
+	expect(formatter.formatI64(-0x100000005n)).toBe("-100000005h");
+	expect(formatter.formatU64(0x100000005n)).toBe("100000005h");
 
 	instr.free();
 	instr2.free();
@@ -434,6 +440,9 @@ test("Format instruction: masm", () => {
 	expect(formatter.formatU16(0x5A)).toBe("5Ah");
 	expect(formatter.formatU32(0x5A)).toBe("5Ah");
 	expect(formatter.formatU64(0x123456789ABCDEF1n)).toBe("123456789ABCDEF1h");
+	// The low 32 bits are a small number
+	expect(formatter.formatI64(-0x100000005n)).toBe("-100000005h");
+	expect(formatter.formatU64(0x100000005n)).toBe("100000005h");
 
 	instr.free();
 	instr2.free();
@@ -484,6 +493,9 @@ test("Format instruction: nasm", () => {
 	expect(formatter.formatU16(0x5A)).toBe("5Ah");
 	expect(formatter.formatU32(0x5A)).toBe("5Ah");
 	expect(formatter.formatU64(0x123456789ABCDEF1n)).toBe("123456789ABCDEF1h");
+	// The low 32 bits are a small number
+	expect(formatter.formatI64(-0x100000005n)).toBe("-100000005h");
+	expect(formatter.formatU64(0x100000005n)).toBe("100000005h");
 
 	instr.free();
 	instr2.free();
