@@ -140,7 +140,7 @@ impl BlockEncInt {
 
 	fn get_instruction_size(&mut self, instruction: &Instruction, ip: u64) -> u32 {
 		self.null_encoder.clear_buffer();
-		self.null_encoder.encode(instruction, ip).map_or_else(|_| IcedConstants::MAX_INSTRUCTION_LENGTH as u32, |len| len as u32)
+		self.null_encoder.encode(instruction, ip).map_or(IcedConstants::MAX_INSTRUCTION_LENGTH as u32, |len| len as u32)
 	}
 }
 
