@@ -47,6 +47,8 @@ extern "C" {
 	pub fn lua_touserdata(L: lua_State, idx: c_int) -> *mut c_void;
 
 	pub fn lua_pushnil(L: lua_State);
+	#[cfg(target_pointer_width = "32")]
+	pub fn lua_pushnumber(L: lua_State, n: lua_Number);
 	pub fn lua_pushinteger(L: lua_State, n: lua_Integer);
 	pub fn lua_pushlstring(L: lua_State, s: *const c_char, l: size_t) -> *const c_char;
 	pub fn lua_pushcclosure(L: lua_State, f: lua_CFunction, n: c_int);

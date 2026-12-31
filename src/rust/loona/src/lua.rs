@@ -543,6 +543,13 @@ impl<'lua> Lua<'lua> {
 
 	#[inline]
 	pub unsafe fn push_i64(&self, value: i64) {
+		// lua_Integer is only 32 bits here. lua_pushinteger() converts the value to a lua_Number
+		// so do the same thing without losing the upper 32 bits.
+		#[cfg(all(any(feature = "lua5_1", feature = "lua5_2"), target_pointer_width = "32"))]
+		unsafe {
+			self.push_number(value as lua_Number);
+		}
+		#[cfg(not(all(any(feature = "lua5_1", feature = "lua5_2"), target_pointer_width = "32")))]
 		unsafe {
 			#[allow(trivial_numeric_casts)]
 			self.push_integer(value as lua_Integer);
@@ -582,16 +589,15 @@ impl<'lua> Lua<'lua> {
 	#[inline]
 	pub unsafe fn push_u32(&self, value: u32) {
 		unsafe {
-			#[allow(trivial_numeric_casts)]
-			self.push_integer(value as lua_Integer);
+			// Not all values fit in a lua_Integer if it's 32 bits
+			self.push_i64(value as i64);
 		}
 	}
 
 	#[inline]
 	pub unsafe fn push_u64(&self, value: u64) {
 		unsafe {
-			#[allow(trivial_numeric_casts)]
-			self.push_integer(value as lua_Integer);
+			self.push_i64(value as i64);
 		}
 	}
 
@@ -813,6 +819,14 @@ impl<'lua> Lua<'lua> {
 	pub unsafe fn push_nil(&self) {
 		unsafe {
 			lua_pushnil(self.state);
+		}
+	}
+
+	#[inline]
+	#[cfg(all(any(feature = "lua5_1", feature = "lua5_2"), target_pointer_width = "32"))]
+	pub unsafe fn push_number(&self, n: lua_Number) {
+		unsafe {
+			lua_pushnumber(self.state, n);
 		}
 	}
 

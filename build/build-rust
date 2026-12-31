@@ -274,6 +274,13 @@ test_32bit_target() {
 	echo "==== TEST DEBUG i686-unknown-linux-musl ===="
 	cargo test --color always --target i686-unknown-linux-musl --tests --features "serde $test_code_asm_feat mvex"
 
+	cd "$root_dir/src/rust/loona"
+	for lua_feat in lua5_1 lua5_2 lua5_3 lua5_4; do
+		echo "==== TEST DEBUG loona $lua_feat i686-unknown-linux-musl ===="
+		# The tests don't need a Lua lib (they implement the Lua API they use) so link with libc instead
+		LUA_LIB_NAME=c cargo test --color always --target i686-unknown-linux-musl --tests --features "$lua_feat"
+	done
+
 	cd "$curr_dir"
 }
 
