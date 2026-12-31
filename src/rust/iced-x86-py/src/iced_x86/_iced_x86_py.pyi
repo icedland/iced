@@ -307,7 +307,7 @@ class Decoder:
 	### Args:
 
 	- `bitness` (int): 16, 32 or 64
-	- `data` (bytes, bytearray): Data to decode. For best PERF, use `bytes` since it's immutable and nothing gets copied.
+	- `data` (bytes, bytearray, memoryview): Data to decode. Memory views of unsigned bytes are copied in logical order.
 	- `options` (`DecoderOptions`): (default = `DecoderOptions.NONE`) Decoder options, eg. `DecoderOptions.NO_INVALID_CHECK` | `DecoderOptions.AMD`
 	- `ip` (int): (`u64`) (default = `0`) `RIP` value
 
@@ -382,7 +382,7 @@ class Decoder:
 	assert instr.has_lock_prefix
 	```
 	"""
-	def __init__(self, bitness: int, data: Union[bytes, bytearray], options: DecoderOptions = DecoderOptions.NONE, ip: int = 0) -> None: ...
+	def __init__(self, bitness: int, data: Union[bytes, bytearray, memoryview], options: DecoderOptions = DecoderOptions.NONE, ip: int = 0) -> None: ...
 	@property
 	def ip(self) -> int:
 		"""

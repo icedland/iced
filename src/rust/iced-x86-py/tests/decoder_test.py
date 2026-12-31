@@ -20,10 +20,10 @@ def test_invalid_bitness(bitness: int) -> None:
 	(b"\x90", True),
 	(bytearray(b""), True),
 	(bytearray(b"\x90"), True),
-	(memoryview(b""), False),
-	(memoryview(b"\x90"), False),
-	(memoryview(bytearray(b"")), False),
-	(memoryview(bytearray(b"\x90")), False),
+	(memoryview(b""), True),
+	(memoryview(b"\x90"), True),
+	(memoryview(bytearray(b"")), True),
+	(memoryview(bytearray(b"\x90")), True),
 	(None, False),
 	(123, False),
 	("Hello", False),
@@ -41,6 +41,15 @@ def test_different_data_types(data: Any, is_valid: bool) -> None:
 	else:
 		with pytest.raises(TypeError):
 			Decoder(bitness, data)
+
+def test_decoder_copies_strided_memoryview() -> None:
+	data = bytearray(b"\x90\x00\xc3\x00")
+	with memoryview(data)[::2] as view:
+		decoder = Decoder(64, view)
+	data.clear()
+	assert decoder.decode().code == Code.NOPD
+	assert decoder.decode().code == Code.RETNQ
+	assert not decoder.can_decode
 
 @pytest.mark.parametrize("bitness, data, code", [
 	(16, b"\x03\xCE", Code.ADD_R16_RM16),

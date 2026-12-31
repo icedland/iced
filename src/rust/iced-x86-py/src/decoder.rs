@@ -5,10 +5,11 @@ use crate::constant_offsets::ConstantOffsets;
 use crate::instruction::Instruction;
 use crate::utils::to_value_error;
 use core::slice;
+use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::PyTypeError;
 use pyo3::gc::PyVisit;
 use pyo3::prelude::*;
-use pyo3::types::{PyByteArray, PyBytes};
+use pyo3::types::{PyByteArray, PyBytes, PyMemoryView};
 use pyo3::PyTraverseError;
 
 enum DecoderDataRef {
@@ -22,7 +23,7 @@ enum DecoderDataRef {
 ///
 /// Args:
 ///     bitness (int): 16, 32 or 64
-///     data (bytes, bytearray): Data to decode. For best PERF, use :class:`bytes` since it's immutable and nothing gets copied.
+///     data (bytes, bytearray, memoryview): Data to decode. Memory views of unsigned bytes are copied in logical order.
 ///     options (:class:`DecoderOptions`): (default = :class:`DecoderOptions.NONE`) Decoder options, eg. :class:`DecoderOptions.NO_INVALID_CHECK` | :class:`DecoderOptions.AMD`
 ///     ip (int): (``u64``) (default = ``0``) ``RIP`` value
 ///
@@ -97,10 +98,7 @@ enum DecoderDataRef {
 ///     assert instr.has_lock_prefix
 #[pyclass(module = "iced_x86._iced_x86_py")]
 pub(crate) struct Decoder {
-	// * If the decoder ctor was called with a `bytes` object, data_ref is PyObj(`bytes` object)
-	//   and the decoder holds a ref to its data.
-	// * If the decoder ctor was called with a `bytearray` object, data_ref is Vec(copy of `bytearray` data)
-	//   and the decoder holds a reference to this copied data.
+	// Owns the bytes referenced by the decoder.
 	data_ref: DecoderDataRef,
 	decoder: iced_x86::Decoder<'static>,
 }
@@ -114,21 +112,17 @@ impl Decoder {
 		// #[pyo3(signature = (...))] line assumption
 		const _: () = assert!(iced_x86::DecoderOptions::NONE == 0);
 
-		let (data_ref, decoder_data): (DecoderDataRef, &'static [u8]) = if let Ok(bytes) = data.cast::<PyBytes>() {
-			//TODO: try to use a reference to the original data like we did with PyO3 0.20 and earlier, see previous commit
-			let vec_data: Vec<_> = bytes.as_bytes().into();
-			let decoder_data = unsafe { slice::from_raw_parts(vec_data.as_ptr(), vec_data.len()) };
-			(DecoderDataRef::Vec(vec_data), decoder_data)
-		} else if let Ok(bytearray) = data.cast::<PyByteArray>() {
-			//TODO: support bytearray without copying its data by getting a ref to its data every time the Decoder is used (also update the ctor args docs)
-			let vec_data: Vec<_> = unsafe { bytearray.as_bytes().into() };
-			let decoder_data = unsafe { slice::from_raw_parts(vec_data.as_ptr(), vec_data.len()) };
-			(DecoderDataRef::Vec(vec_data), decoder_data)
+		let vec_data = if let Ok(bytes) = data.cast::<PyBytes>() {
+			bytes.as_bytes().to_vec()
+		} else if data.is_instance_of::<PyByteArray>() || data.is_instance_of::<PyMemoryView>() {
+			PyBuffer::<u8>::get(data)?.to_vec(data.py())?
 		} else {
-			//TODO: support memoryview (also update docs and get_temporary_byte_array_ref and the message below)
-			return Err(PyTypeError::new_err("Expected one of these types: bytes, bytearray"));
+			return Err(PyTypeError::new_err("Expected one of these types: bytes, bytearray, memoryview"));
 		};
 
+		// The allocation stays alive in data_ref and is never resized.
+		let decoder_data = unsafe { slice::from_raw_parts(vec_data.as_ptr(), vec_data.len()) };
+		let data_ref = DecoderDataRef::Vec(vec_data);
 		let decoder = iced_x86::Decoder::try_with_ip(bitness, decoder_data, ip, options).map_err(to_value_error)?;
 		Ok(Decoder { data_ref, decoder })
 	}
