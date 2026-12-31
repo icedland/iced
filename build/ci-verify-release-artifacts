@@ -15,7 +15,7 @@ set -e
 # found before a real release.
 #
 # Usage: ci-verify-release-artifacts [--tag <tag>] [--groups <list>] <artifacts-dir> <python-output-dir>
-#	--tag <tag>			The release tag, eg. v1.22.0, must match the version
+#	--tag <tag>			The release tag, eg. v1.23.0, must match the version
 #	--groups <list>		Comma separated list of the groups that were built (default: all):
 #						dotnet,java,js,python-linux,python-macos,python-windows
 #						Test release builds with some groups unchecked only check the built
@@ -187,7 +187,7 @@ else
 	done
 
 	# Newer setuptools versions use the normalized name in the sdist filename (PEP 625), eg.
-	# iced_x86-1.22.0.tar.gz, not iced-x86-1.22.0.tar.gz
+	# iced_x86-1.23.0.tar.gz, not iced-x86-1.23.0.tar.gz
 	# The sdist is built by the Linux x64 job
 	sdist="iced_x86-$version.tar.gz"
 	if [ -f "$py_dist_tmp/$sdist" ]; then

@@ -7,7 +7,7 @@
 //!
 //! ```toml
 //! [dependencies.iced-x86]
-//! version = "1.22.0"
+//! version = "1.23.0"
 //! features = ["code_asm"]
 //! ```
 //!
@@ -57,7 +57,7 @@ impl CodeAssemblerOptions {
 ///
 /// ```toml
 /// [dependencies.iced-x86]
-/// version = "1.22.0"
+/// version = "1.23.0"
 /// features = ["code_asm"]
 /// ```
 ///
