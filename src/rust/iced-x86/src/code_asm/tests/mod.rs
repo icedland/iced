@@ -795,6 +795,31 @@ fn test_mem_ops_64() {
 }
 
 #[test]
+fn test_mem_ops_scale_is_not_truncated() {
+	// The low 8 bits are a valid scale
+	for mem in [
+		rcx * 0x101,
+		0x102 * rcx,
+		rcx * 0x104u16,
+		rcx * 0x1_0000_0008u64,
+		0x1_0000_0001i64 * rcx,
+		ecx * 0x101,
+		xmm1 * 0x102,
+		ymm1 * 0x104,
+		zmm1 * 0x108,
+		rcx * -0xFF,
+		rcx * -1i8,
+	] {
+		let scale = mem.to_memory_operand(64).scale;
+		assert!(!matches!(scale, 1 | 2 | 4 | 8), "scale = {}", scale);
+	}
+
+	for (mem, scale) in [(rcx * 1i8, 1), (rcx * 2u64, 2), (4i64 * rcx, 4), (rcx * 8usize, 8)] {
+		assert_eq!(mem.to_memory_operand(64).scale, scale);
+	}
+}
+
+#[test]
 fn test_label_mem_ops() {
 	let mut a = CodeAssembler::new(64).unwrap();
 	let mut lbl1 = a.create_label();

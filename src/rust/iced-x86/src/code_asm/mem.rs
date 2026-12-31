@@ -404,18 +404,21 @@ reg_plus_displ!(AsmRegister16, i8 i16 i32 i64 isize u8 u16 u32 u64 usize);
 reg_plus_displ!(AsmRegister32, i8 i16 i32 i64 isize u8 u16 u32 u64 usize);
 reg_plus_displ!(AsmRegister64, i8 i16 i32 i64 isize u8 u16 u32 u64 usize);
 
+// Used if the scale doesn't fit in a u8. It must not be truncated since the result could be a valid
+// scale, eg. 0x101 -> 1. This value is handled the same way as all other invalid scales, eg. 3.
+const INVALID_SCALE: u8 = 0;
+
 macro_rules! reg_mul_scale {
 	($reg_ty:ty, $($scale_ty:ty)+) => {
 		$(
 			impl Mul<$scale_ty> for $reg_ty {
 				type Output = AsmMemoryOperand;
 				#[inline]
-				#[allow(trivial_numeric_casts)]
 				fn mul(self, rhs: $scale_ty) -> Self::Output {
 					AsmMemoryOperand {
 						base: Register::None,
 						index: self.into(),
-						scale: rhs as u8,
+						scale: u8::try_from(rhs).unwrap_or(INVALID_SCALE),
 						displ: 0,
 						state: CodeAsmOpState::new(),
 					}
@@ -424,12 +427,11 @@ macro_rules! reg_mul_scale {
 			impl Mul<$reg_ty> for $scale_ty {
 				type Output = AsmMemoryOperand;
 				#[inline]
-				#[allow(trivial_numeric_casts)]
 				fn mul(self, rhs: $reg_ty) -> Self::Output {
 					AsmMemoryOperand {
 						base: Register::None,
 						index: rhs.into(),
-						scale: self as u8,
+						scale: u8::try_from(self).unwrap_or(INVALID_SCALE),
 						displ: 0,
 						state: CodeAsmOpState::new(),
 					}
