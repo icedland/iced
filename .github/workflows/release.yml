@@ -276,7 +276,13 @@ jobs:
           name: nupkg
           path: ${{runner.temp}}/nupkg
 
-      # nuget.org has no provenance support, so attest on GitHub (gh attestation verify)
+      # nuget.org has no provenance support, so attest on GitHub.
+      # Verify with: gh attestation verify <file> -R icedland/iced
+      # This works with the .nupkg from this run's artifacts and with the .snupkg from nuget.org. The
+      # .nupkg from nuget.org fails (HTTP 404) because nuget.org adds its signature to it, which
+      # changes the hash. Remove the signature first, that restores the original file:
+      #   zip -d <file>.nupkg .signature.p7s
+      # See https://github.com/NuGet/NuGetGallery/issues/10026
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
