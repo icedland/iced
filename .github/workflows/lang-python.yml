@@ -284,11 +284,12 @@ jobs:
         shell: bash
         run: bash build/ci-install-rust.sh
 
-      - name: Install 32-bit Rust
+      # There's no 32-bit Windows toolchain since Rust 1.100.0 so cross compile it with the 64-bit
+      # toolchain. setuptools-rust uses this target if it's a 32-bit Python.
+      - name: Install 32-bit Rust target
         shell: bash
         run: |
-          rustup install stable-i686-pc-windows-msvc --no-self-update --force-non-host
-          rustup default stable-i686-pc-windows-msvc --force-non-host
+          rustup target add i686-pc-windows-msvc
           rustup show
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
