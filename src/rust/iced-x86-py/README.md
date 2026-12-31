@@ -75,6 +75,7 @@ python3 -m sphinx --color -n -W --keep-going -b doctest docs docs/_build
 ## How-tos
 
 - [Disassemble (decode and format instructions)](#disassemble-decode-and-format-instructions)
+- [Disassemble an ELF file](#disassemble-an-elf-file)
 - [Adding type annotations](#adding-type-annotations)
 - [Create and encode instructions](#create-and-encode-instructions)
 - [Move code in memory (eg. hook a function)](#move-code-in-memory-eg-hook-a-function)
@@ -183,6 +184,38 @@ print(f"{instr:gG_xSs}")
 # _      Use digit separators (eg. ``0x12345678`` vs ``0x1234_5678``) (ignored by fast fmt)
 # ====== =============================================================================
 ```
+
+## Disassemble an ELF file
+
+This example uses [pyelftools](https://pypi.org/project/pyelftools/) to read the executable
+sections of an x86 ELF file. Save it as `disasm.py` and run `python disasm.py path/to/file`.
+
+```python
+import sys
+
+from elftools.elf.constants import SH_FLAGS
+from elftools.elf.elffile import ELFFile
+from iced_x86 import Decoder
+
+with open(sys.argv[1], "rb") as stream:
+    elf = ELFFile(stream)
+    # The x32 ABI uses 64-bit instructions in a 32-bit ELF container.
+    bitness = {"EM_386": 32, "EM_X86_64": 64}.get(elf["e_machine"])
+    if bitness is None:
+        raise ValueError("Expected an x86 ELF file")
+
+    for section in elf.iter_sections():
+        if not (section["sh_flags"] & SH_FLAGS.SHF_EXECINSTR) or section["sh_type"] == "SHT_NOBITS":
+            continue
+        print(f"{section.name}:")
+        # Use the virtual address so relative branches display the correct targets.
+        decoder = Decoder(bitness, section.data(), ip=section["sh_addr"])
+        for instr in decoder:
+            print(f"{instr.ip:016X} {instr:n}")
+```
+
+This walks the section contents in order, so embedded data will also be decoded as instructions.
+It requires a section table and does not apply relocations.
 
 ## Adding type annotations
 
